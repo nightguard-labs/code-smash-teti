@@ -7,7 +7,8 @@ streamed from the SSD. Native Swift + Metal, built on [MLX](https://github.com/m
 <p>
 <b>📖 Docs:</b>
 <a href="#table-of-contents">Contents</a> ·
-<a href="TITAN-AND-FRONTIER.md">🆕 Titan + frontier test</a> ·
+<a href="ENGINE-RACE.md">🆕 Engine race: MLX vs llama.cpp vs Rust</a> ·
+<a href="TITAN-AND-FRONTIER.md">Titan + frontier test</a> ·
 <a href="LLM-OPTIMIZATION.md">LLM optimization</a> ·
 <a href="ARCHITECTURE.md">Architecture</a> ·
 <a href="PROGRESS.md">Progress</a> ·
@@ -30,12 +31,12 @@ streamed from the SSD. Native Swift + Metal, built on [MLX](https://github.com/m
 flowchart LR
   T([A task]) --> L1["⚡ L1 · 9B<br/>quick tasks<br/>15–33 tok/s"]
   L1 -- "fails its checks" --> L2["🧠 L2 · 35B<br/>everyday coding<br/>~53 tok/s"]
-  L2 -- "fails" --> L3["🦾 L3 · 80B<br/>hard tasks<br/>~2.1 tok/s"]
-  L3 -- "fails" --> L4["🐘 L4 · 122B<br/>last resort<br/>~1.5 tok/s"]
+  L2 -- "fails" --> L3["🗿 L3 · Titan 27B<br/>hard tasks + checker<br/>~11 tok/s"]
+  L3 -. "overnight only" .-> L4["🐘 L4 · 122B<br/>last resort<br/>~1.5 tok/s"]
   classDef ram fill:#d8f0dc,stroke:#3a8a4a,color:#123
   classDef ssd fill:#fbe3cc,stroke:#c46a1a,color:#321
-  class L1,L2 ram
-  class L3,L4 ssd
+  class L1,L2,L3 ram
+  class L4 ssd
 ```
 <sub>🟩 fits in RAM · 🟧 too big for RAM, streamed from the SSD</sub>
 
@@ -165,14 +166,16 @@ never leave their own desk. If a 32 GB Mac can do this, then the computer you al
 That's the future I'm building toward: capable AI that belongs to the person using it.
 
 ## How it works
-- **A four-layer step-up stack.** Every task starts at the bottom and climbs a layer only when it fails its checks:
+- **A step-up stack.** Every task starts at the bottom and climbs a layer only when it fails its checks:
 
   | Layer | Model | Speed on this Mac | Role |
   |---|---|---|---|
   | L1 | Qwen3.5-9B | 15–33 tok/s | quick, simple tasks |
   | L2 | Qwen3.6-35B-A3B | ~53 tok/s | everyday coding |
-  | L3 | Qwen3-Next-80B-A3B (streamed) | ~2.1 tok/s | hard tasks |
-  | L4 | Qwen3.5-122B-A10B (streamed) | ~1.5 tok/s | last resort |
+  | L3 | Qwen3.8-27B "Titan" + checker | ~11 tok/s | hard tasks (8/8 on the exam, 0 false wins) |
+  | L4 | Qwen3.5-122B-A10B (streamed) | ~1.5 tok/s | overnight backup only (too slow for the 10-minute goal) |
+
+  The 80B used to be L3. Titan replaced it on 11/18 because it fits in RAM and scored better ([Titan + frontier test](TITAN-AND-FRONTIER.md)).
 
 - **The top layers stream from the SSD.** They don't fit in RAM, so their experts live on the SSD and the hot ones stay in RAM. MoE models only use ~10 of hundreds of experts per token per
   layer. A RAM cache holds the experts that actually get used (74–80% of reads come straight from RAM), and the rest
@@ -184,6 +187,15 @@ That's the future I'm building toward: capable AI that belongs to the person usi
   designed but not running yet.
 
 ## Results so far
+
+> 🆕 **Engine race (11/20):** same models on MLX, llama.cpp (C++) and mistral.rs (Rust). **MLX writes +60% faster on a 9B
+> and +14% on a 35B.** Rust ≈ C++ on the same file, so the language isn't the speed, the Metal kernels are. [Full numbers →](ENGINE-RACE.md)
+
+> 🆕 **Checker fixes (11/22):** TeTi's checker plugged into a third-party agent (smolcoder's `--verify` slot). Three fix rounds:
+> file-input tests were being thrown out; then both answer keys came from the same model and **agreed on a wrong answer** (`-5 + -(-3)` → -8, truth -2),
+> so the agent spent 16 minutes "fixing" correct code. Fix: the second key now comes from a **different model family**, plus a stuck-test limit.
+> Regular set: 7/8 with 1 false win → **8/8, 0 false wins, 15 min.**
+
 Live numbers and what's running right now: **[nightguard-labs.github.io](https://nightguard-labs.github.io)**.
 How the design came together: **[How I figure things out](https://nightguard-labs.github.io/how.html)**.
 
