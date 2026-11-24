@@ -4,6 +4,8 @@
 Fast small models handle most of the work; only the tasks they can't pass climb to bigger brains, up to a 122B
 streamed from the SSD. Native Swift + Metal, built on [MLX](https://github.com/ml-explore/mlx), all local.
 
+[![Engine race: MLX 31.7 tok/s, mistral.rs 20.2, llama.cpp 19.4 on the same Qwen 9B](docs/engine-race.gif)](ENGINE-RACE.md)
+
 <p>
 <b>📖 Docs:</b>
 <a href="#table-of-contents">Contents</a> ·
